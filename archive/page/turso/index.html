@@ -1,26 +1,24 @@
 <!DOCTYPE html>
-<html lang="">
+<html lang="zh-CN">
   <head>
-    <meta charset="UTF-8">
-    <!-- 这里会找public目录下的文件 -->
-    <link rel="icon" href="./favicon.ico">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <!-- 防止自动翻译的meta标签 -->
-    <meta name="google" content="notranslate">
-    <meta name="robots" content="noindex">
-    <!-- 如果需要完全禁用翻译，可以添加这个 -->
-    <meta name="translate" content="no">
-    <!-- 运行时配置，不参与打包 -->
+    <meta charset="UTF-8" />
+    <link rel="icon" href="./favicon.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="google" content="notranslate" />
+    <meta name="robots" content="noindex" />
+    <meta name="translate" content="no" />
+    <!--
+      运行时配置，不参与打包：
+      API_BASE 换成别的 Worker 地址即可，不需要重新 npm run build。
+    -->
     <script>
       window.__APP_CONFIG__ = {
-        BASE_PATH: '/archive/webpage/turso/',
-      };
+        API_BASE: 'https://api.mblue.ltd',
+      }
     </script>
     <title>流星时光历</title>
-    <script type="module" crossorigin src="./assets/main-BQDVWl-F.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/_plugin-vue_export-helper-CW_s56Bb.js">
-    <link rel="stylesheet" crossorigin href="./assets/_plugin-vue_export-helper-Cw8_yoES.css">
-    <link rel="stylesheet" crossorigin href="./assets/main-hSEn06gn.css">
+    <script type="module" crossorigin src="./assets/index-CMV6C4tS.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Ciq4mh8O.css">
   </head>
   <body>
     <div id="app"></div>
