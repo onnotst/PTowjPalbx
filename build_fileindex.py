@@ -45,40 +45,30 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 CONFIG = {
     # 要扫描的根目录，可多个；相对 BASE_DIR
-    "roots": ["archive", "assets"],
+    # 用 "." 扫描整个项目，根目录下的 coi-serviceworker.js、favicon.ico 等才会被收录
+    "roots": ["."],
 
     # 只收这些后缀（[] 表示所有后缀都收）；大小写不敏感，点可有可无
-    "include": [
-        ".md", ".txt", ".log",
-        ".html", ".htm", ".css", ".scss", ".less",
-        ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx",
-        ".json", ".yaml", ".yml", ".toml", ".xml",
-        ".py", ".pyw", ".php", ".rb", ".go", ".rs",
-        ".java", ".kt", ".scala", ".c", ".cpp", ".h", ".hpp",
-        ".sh", ".bash", ".zsh", ".fish", ".bat", ".cmd", ".ps1",
-        ".sql", ".graphql", ".prisma",
-        ".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg", ".ico", ".bmp", ".tiff",
-        ".mp3", ".wav", ".flac", ".aac", ".ogg", ".m4a",
-        ".mp4", ".webm", ".mkv", ".mov", ".avi", ".flv", ".wmv",
-        ".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz",
-        ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx",
-        ".epub", ".mobi", ".azw3"
-        ],
+    "include": [],
 
-    # 排除规则：
-    #   以点开头  -> 按后缀排除，如 ".tmp"
+    # 排除规则（大小写不敏感）：
     #   含 * 或 ? -> 按文件名通配排除，如 "~$*"
-    #   其它      -> 当作后缀处理，如 "Thumbs.db"
-    "exclude": [".tmp", ".bak", "Thumbs.db", "~$*"],
+    #   其它      -> 按精确文件名排除；带点的同时按后缀排除，如 ".tmp"、"Thumbs.db"
+    "exclude": [
+        ".tmp", ".bak", "Thumbs.db", "~$*",
+        ".gitattributes", ".nojekyll", "CNAME",
+        "fileindex.json", "fileindex.js",
+        "run-build.bat", "build_fileindex.py",
+    ],
 
     # include 非空时，是否把「没有后缀的文件」也收进来
     "include_no_extension": True,
 
     # 不继续递归的目录：进入它、只收这一层文件，不再下钻
-    "stop_dirs": ["archive/game/play002-20261114-stroll"],
+    "stop_dirs": ["archive/game/play002-20261114-stroll","archive/page/turso","archive/demo"],
 
     # 整个跳过的目录（连子树）：目录名、通配或相对/绝对路径都行
-    "skip_dirs": ["node_modules", ".git", "$RECYCLE.BIN"],
+    "skip_dirs": ["node_modules", ".git", "$RECYCLE.BIN", "_bak"],
 
     # 输出的 json 路径；.js 写在同目录同名。相对 BASE_DIR
     "out_file": "fileindex.json",
@@ -250,15 +240,18 @@ def scan(cfg, out_dir):
 
     exc_exts = set()
     exc_names = []
+    exc_patterns = []
     for x in cfg["exclude"]:
         s = (x or "").strip()
         if not s:
             continue
-        if s.startswith("."):
-            exc_exts.add(norm_ext(s))
-        elif "*" in s or "?" in s:
-            exc_names.append(s.lower())
-        else:
+        if "*" in s or "?" in s:
+            exc_patterns.append(s.lower())
+            continue
+        # 精确文件名一定参与比较；带点的规则再额外当后缀比较，
+        # 这样 ".tmp"/".bak" 能排除后缀，".gitattributes"/"Thumbs.db" 也能按全名命中。
+        exc_names.append(s.lower())
+        if "." in s:
             exc_exts.add(norm_ext(s))
 
     # 含分隔符的规则先解析成绝对路径（相对 BASE_DIR）
@@ -341,8 +334,10 @@ def scan(cfg, out_dir):
                     continue
 
                 lname = name.lower()
+                if lname in exc_names:
+                    continue
                 excluded = False
-                for pat in exc_names:
+                for pat in exc_patterns:
                     if fnmatch.fnmatch(lname, pat):
                         excluded = True
                         break

@@ -87,6 +87,8 @@ select{border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-size
 
 /* folder cards */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(238px,1fr));gap:9px;padding:6px}
+.sect{padding:12px 12px 2px;font-size:12px;color:var(--sub);font-weight:600;letter-spacing:.02em}
+.sect b{font-size:11px;color:#9ca3af;font-weight:600;margin-left:4px}
 .fcard{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--line);
   border-radius:9px;cursor:pointer;background:#fff;transition:.12s}
 .fcard:hover{border-color:#bfdbfe;background:#f8fbff;transform:translateY(-1px)}
@@ -495,23 +497,21 @@ function render(){
   var html = '';
 
   if (state.r === null){
+    // 顶层只显示根目录卡片，不再混入根目录下的文件；
+    // 文件在进入对应根目录后显示，避免“点进去和没点差不多”。
+    html += '<div class="sect">根目录 <b>' + ROOTS.length + '</b></div>';
     html += '<div class="grid">' + ROOTS.map(rootCard).join('') + '</div>';
-    var lvl = [];
-    ROOTS.forEach(function(r){ r.f.forEach(function(f){ lvl.push(f); }); });
-    if (lvl.length){
-      lvl.sort(SORTERS[state.sort] || SORTERS.name);
-      html += '<div style="margin-top:6px">' + lvl.map(function(f){ return fileRow(f, false); }).join('') + '</div>';
-    }
   } else {
     var node = currentDir();
     var subs = Array.from(node.d.values()).sort(byName);
     if (subs.length){
+      html += '<div class="sect">子目录 <b>' + subs.length + '</b></div>';
       html += '<div class="grid">' + subs.map(function(d){ return subCard(d, state.r); }).join('') + '</div>';
     }
     var fs = node.f.slice().sort(SORTERS[state.sort] || SORTERS.name);
     if (fs.length){
-      html += '<div style="margin-top:' + (subs.length ? '10px' : '2px') + '">'
-            + fs.map(function(f){ return fileRow(f, false); }).join('') + '</div>';
+      html += '<div class="sect">文件 <b>' + fs.length + '</b></div>';
+      html += fs.map(function(f){ return fileRow(f, false); }).join('');
     }
     if (!subs.length && !fs.length){
       html = '<div class="empty">这个目录是空的</div>';
@@ -523,14 +523,35 @@ function render(){
 
 /* ---------- 交互 ---------- */
 function navigate(key){
-  if (key === 'root'){
-    state.r = null; state.dp = '';
-  } else {
-    var parts = String(key).split('|');
-    state.r = Number(parts[0]);
-    state.dp = parts[1] || '';
-    if (!currentDir()){ state.r = null; state.dp = ''; return; }
+  var targetR = null;
+  var targetDp = '';
+
+  if (key !== 'root'){
+    var raw = String(key);
+    var bar = raw.indexOf('|');
+    var rPart = bar < 0 ? raw : raw.slice(0, bar);
+    targetDp = bar < 0 ? '' : raw.slice(bar + 1);
+    targetR = Number(rPart);
+
+    var node = ROOTMAP[targetR];
+    if (!rPart || !isFinite(targetR) || !node){
+      toast('目录不存在，数据可能已更新');
+      return;
+    }
+    if (targetDp){
+      var segs = targetDp.split('/');
+      for (var i = 0; i < segs.length; i++){
+        node = node.d.get(segs[i]);
+        if (!node){
+          toast('目录不存在，数据可能已更新');
+          return;
+        }
+      }
+    }
   }
+
+  state.r = targetR;
+  state.dp = targetDp;
   window.scrollTo({ top:0, behavior:'smooth' });
   render();
 }
@@ -538,8 +559,11 @@ function navigate(key){
 function init(data){
   DATA = data || {};
   if (!DATA.files) DATA.files = [];
-  state.r = null; state.dp = '';
   buildTree();
+  // 只有一个根目录时直接进入它，避免先看到一个多余的单卡片页面。
+  // 多个根目录仍从「全部根目录」开始选择。
+  state.r = ROOTS.length === 1 ? ROOTS[0].i : null;
+  state.dp = '';
   renderChips();
   render();
 }
